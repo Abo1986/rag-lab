@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: anythingllm
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: anythingllm
+  template:
+    metadata:
+      labels:
+        app: anythingllm
+    spec:
+      containers:
+      - name: anythingllm
+        image: mintplexlabs/anythingllm:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 3001
+        securityContext:
+          capabilities:
+            add: ["SYS_ADMIN"] # Required for web scraping & PDF processing
+        env:
+        - name: STORAGE_DIR
+          value: "/app/server/storage"
+        volumeMounts:
+        - name: storage-volume
+          mountPath: /app/server/storage
+      volumes:
+      - name: storage-volume
+        emptyDir: {} # Use a PersistentVolumeClaim in production to save your data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: anythingllm-service
+  namespace: default
+spec:
+  type: NodePort
+  selector:
+    app: anythingllm
+  ports:
+  - port: 3001
+    targetPort: 3001
+    nodePort: 32001 # Access the UI on your host browser via <VM_IP>:32001
